@@ -1,0 +1,59 @@
+experiment:
+  name: "nq10k_comparison_v1"
+  seed: 42
+  device: "cpu"  # "cpu", "cuda", or "xpu" (Intel Arc iGPU)
+  output_dir: "results"
+
+dataset:
+  name: "natural_questions"
+  subset_size: 10000
+  train_ratio: 0.8
+  dev_ratio: 0.1
+  test_ratio: 0.1
+  cache_dir: "data/cache"
+
+embedding:
+  pretrained:
+    model_name: "sentence-transformers/all-MiniLM-L6-v2"
+    batch_size: 128
+  finetuned:
+    base_model: "sentence-transformers/all-MiniLM-L6-v2"
+    epochs: 3
+    batch_size: 32
+    learning_rate: 2.0e-5
+    warmup_ratio: 0.1
+  index:
+    type: "FlatIP"  # FlatIP (exact) or IVFFlat (approximate)
+    nprobe: 10       # only used for IVFFlat
+
+generative:
+  model_name: "t5-small"
+  doc_id_schemes:
+    - "atomic"
+    - "semantic"
+  semantic_clusters: 100  # k for k-means in semantic ID assignment
+  epochs: 20
+  batch_size: 32
+  learning_rate: 5.0e-4
+  warmup_ratio: 0.05
+  beam_size: 100
+  max_doc_id_length: 10
+
+evaluation:
+  metrics:
+    - "recip_rank"
+    - "recall_10"
+    - "recall_100"
+    - "ndcg_cut_10"
+  k_values: [10, 100]
+
+npu:
+  enabled: true
+  device: "NPU"
+  quantization: "int8"  # "int4", "int8", or "fp16"
+  benchmark_queries: 1000  # number of queries for latency benchmark
+
+smoke_test:
+  subset_size: 100
+  epochs: 2
+  beam_size: 10
